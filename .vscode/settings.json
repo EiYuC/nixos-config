@@ -1,6 +1,6 @@
 {
     "python.analysis.extraPaths": [
-        "/home/cao/.kendryte/k230_canmv_stubs/c21be09b2de285c4bcd06bdfda49e2fdb89a05a5"
+        "/home/cao/.kendryte/k230_canmv_stubs/cb5124d3f88497b4c471c860b78a5809ad6f0bf3"
     ],
     "python.analysis.stubPath": "/home/cao/.kendryte/k230_canmv_pylance/5b39e62002bb1f29/typings"
 }

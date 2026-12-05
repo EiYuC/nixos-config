@@ -13,6 +13,12 @@
   };
   services.displayManager.defaultSession = "plasma";
   services.desktopManager.plasma6.enable = true;
+  services.libinput.enable = true;
+  services.udisks2.enable = true;
+  xdg.portal = {
+    enable = true;
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+  };
   environment.plasma6.excludePackages = with pkgs.kdePackages; [
     plasma-browser-integration
     elisa

@@ -2,13 +2,13 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/system.nix
-    ../../modules/nix-proxy.nix
-    ../../modules/desktop.nix
-    ../../modules/input-method.nix
-    ../../modules/i3.nix
-    ../../modules/hyprland.nix
-    ../../modules/power.nix
+    ./modules/system/system.nix
+    ./modules/system/nix-proxy.nix
+    ./modules/system/power.nix
+    ./modules/system/mediatek-usb-wifi.nix
+    ./modules/desktop/desktop.nix
+    ./modules/desktop/input-method.nix
+    ./modules/desktop/hyprland.nix
   ];
   networking.hostName = "nixos";
   boot.loader.systemd-boot.enable = true;

@@ -35,10 +35,14 @@
   ];
 
   programs.fish.enable = true;
+  programs.wireshark = {
+    enable = true;
+    package = pkgs.wireshark;
+  };
   users.users.cao = {
     isNormalUser = true;
     description = "cao";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [ "networkmanager" "wheel" "wireshark" ];
     shell = pkgs.fish;
   };
 

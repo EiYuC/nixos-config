@@ -1,10 +1,10 @@
 -- Hyprland 0.56：中文自定义说明（主修饰键 Alt）。
--- 编辑本源文件：~/nixos-config/home/hyprland/hyprland.lua
+-- 编辑本源文件：~/nixos-config/modules/desktop/hyprland/hyprland.lua
 -- ~/.config/hypr/hyprland.lua 是 Home Manager 生成的只读链接，请不要直接修改。
 -- terminal / launcher / polkit / screenshot 由同目录 default.nix 在文件前面定义。
 -- 修改应用命令、Waybar、锁屏、休眠前锁屏逻辑：编辑 default.nix。
 -- 保存后执行：
---   home-manager switch --flake ~/nixos-config#cao@nixos
+--   sudo nixos-rebuild switch
 -- 在 Hyprland 内可再按 Alt+Shift+C 重载；新增自启动程序需要下次登录才启动。
 -- 官方 Lua 配置入口：https://wiki.hypr.land/configuring/core/
 -- 当前安装版本的示例：/run/current-system/sw/share/hypr/hyprland.lua
@@ -27,14 +27,14 @@ hl.env("XCURSOR_SIZE", "24")
 hl.config({
     general = {
         gaps_in = 0,     -- 平铺窗口之间的内间距；0 为无间距。
-        gaps_out = 0,   -- 窗口区域与屏幕边缘之间的外间距。
-        border_size = 0, -- 窗口边框宽度。
+        gaps_out = 5,   -- 窗口区域与屏幕边缘之间的外间距。
+        border_size = 2, -- 窗口边框宽度。
         layout = "dwindle", -- 自动递归分割；切换布局前查阅对应版本的布局文档。
         -- 焦点窗口使用蓝色边框，非焦点窗口使用灰色。
         col = { active_border = "rgb(5294e2)", inactive_border = "rgb(383c4a)" },
     },
     -- rounding 控制圆角；blur 控制背景模糊，size / passes 越大通常越消耗 GPU。
-    decoration = { rounding = 8, blur = { enabled = false, size = 1, passes = 1 } },
+    decoration = { rounding = 15, blur = { enabled = false, size = 1, passes = 1 } },
     animations = { enabled = false }, -- 改为 false 可关闭窗口和工作区动画。
     input = {
         kb_layout = "us", -- 键盘物理布局；中文由 Fcitx5 提供，无需改成 cn。
@@ -70,6 +70,9 @@ local function run(key, command)
 end
 run(mod .. " + Return", terminal) -- Alt+Enter：终端（具体命令见 default.nix）。
 run(mod .. " + D", launcher)      -- Alt+D：应用启动器。
+run(mod .. " + Tab", windowMenu)
+run(mod .. " + P", powerMenu)
+run(mod .. " + M", keyboardPointer)
 run(mod .. " + E", "dolphin")    -- Alt+E：文件管理器。
 run(mod .. " + CTRL + L", "hyprlock") -- Alt+Ctrl+L：锁屏。
 run("Print", screenshot)          -- Print Screen：区域截图复制到剪贴板，Esc 取消。

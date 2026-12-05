@@ -2,7 +2,7 @@
 
 # Hyprland 用户配套配置。窗口/显示器/快捷键请编辑同目录 hyprland.lua。
 # 本文件负责安装工具、设置程序路径，以及生成锁屏、Hypridle 和 Waybar 配置。
-# 应用修改：home-manager switch --flake ~/nixos-config#cao@nixos
+# 应用修改：sudo nixos-rebuild switch
 # ~/.config/hypr 和 ~/.config/waybar 下的文件是生成结果，请编辑这里的源文件。
 let
   # 截图流程：slurp 框选区域 → grim 截图 → wl-copy 写入剪贴板。
@@ -13,9 +13,32 @@ let
     ${pkgs.grim}/bin/grim -g "$region" - | ${pkgs.wl-clipboard}/bin/wl-copy --type image/png
     ${pkgs.libnotify}/bin/notify-send "截图已复制" "可直接粘贴到聊天或图片编辑器"
   '';
+  powerMenu = pkgs.writeShellScript "hyprland-power-profile" ''
+    set -eu
+    powerprofilesctl=${pkgs.power-profiles-daemon}/bin/powerprofilesctl
+    notify=${pkgs.libnotify}/bin/notify-send
+    current=$("$powerprofilesctl" get) || {
+      "$notify" "Power profile" "Could not read the current profile."
+      exit 1
+    }
+    profiles=$(LC_ALL=C "$powerprofilesctl" list)
+    choice=$(printf '%s\n' "$profiles" |
+      ${pkgs.gnused}/bin/sed -nE 's/^[* ]*(performance|balanced|power-saver):$/\1/p' |
+      ${pkgs.rofi}/bin/rofi -dmenu -no-custom -p 'Power profile' -mesg "Current: $current") || exit 0
+    if message=$("$powerprofilesctl" set "$choice" 2>&1); then
+      "$notify" "Power profile" "$choice"
+    else
+      "$notify" "Could not change power profile" "$message"
+      exit 1
+    fi
+  '';
 in
 {
-  home.packages = with pkgs; [ hypridle grim slurp wl-clipboard ]; # 新增工具可加入此列表。
+  home.packages = with pkgs; [
+    hypridle grim slurp wl-clipboard
+    dunst networkmanagerapplet polkit_gnome
+    brightnessctl playerctl pulseaudio pavucontrol
+  ];
 
   # 全天暖色护眼：只有一个 00:00 配置，登录时立即应用，不会在白天自动关闭。
   # temperature 越低越偏黄：5000 较淡，4500 适中，4000 更暖；gamma=1.0 保持亮度。
@@ -44,8 +67,12 @@ in
     systemd.enable = false;
     extraConfig = ''
       -- 这些命令路径由 Nix 注入；修改这里可更换终端、启动器等程序。
-      local terminal = "${pkgs.kitty}/bin/kitty"
+      -- Let Hyprland tile new terminals instead of restoring Kitty's cached maximized state.
+      local terminal = "${pkgs.kitty}/bin/kitty -o remember_window_size=no"
       local launcher = "${pkgs.rofi}/bin/rofi -show drun"
+      local windowMenu = "${pkgs.rofi}/bin/rofi -show window"
+      local powerMenu = "${powerMenu}"
+      local keyboardPointer = "${pkgs.wl-kbptr}/bin/wl-kbptr -o modes=tile,bisect"
       local polkit = "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
       local screenshot = "${screenshot}"
     '' + builtins.readFile ./hyprland.lua;
@@ -83,7 +110,7 @@ in
 
   programs.waybar = {
     enable = true;
-    systemd.enable = false; # 由 hyprland.lua 自启动，避免登录 i3/Plasma 时也出现。
+    systemd.enable = false; # 由 hyprland.lua 自启动，避免登录 Plasma 时也出现。
     settings.mainBar = {
       layer = "top";
       position = "top";
@@ -92,7 +119,7 @@ in
       # 修改下面三个列表可重排、移除模块；模块名对应下方同名设置。
       modules-left = [ "hyprland/workspaces" "hyprland/window" ];
       modules-center = [ "clock" ];
-      modules-right = [ "cpu" "memory" "pulseaudio" "network" "battery" "tray" ];
+      modules-right = [ "cpu" "memory" "pulseaudio" "network" "power-profiles-daemon" "battery" "tray" ];
       "hyprland/workspaces" = { "on-click" = "activate"; "sort-by-number" = true; };
       "hyprland/window"."max-length" = 45;
       clock = { format = "{:%m-%d %a %H:%M}"; "tooltip-format" = "{:%Y-%m-%d %A}"; }; # 日期格式；加 :%S 可显示秒。
@@ -116,6 +143,15 @@ in
         "format-charging" = "AC {capacity}%";
         states = { warning = 25; critical = 10; };
       };
+      "power-profiles-daemon" = {
+        format = "{icon}";
+        "format-icons" = {
+          power-saver = "Saver";
+          balanced = "Balanced";
+          performance = "Performance";
+        };
+        "tooltip-format" = "Power profile: {profile}\nClick to cycle profiles";
+      };
       tray.spacing = 8;
     };
     # CSS 外观：字体/字号、背景色、工作区选中颜色、电池警告颜色。
@@ -127,6 +163,8 @@ in
       #workspaces button.active { color: #ffffff; background: #5294e2; }
       #window { padding-left: 8px; }
       #tray { padding-right: 12px; }
+      #power-profiles-daemon.power-saver { color: #98c379; }
+      #power-profiles-daemon.performance { color: #e5c07b; }
       #battery.warning { color: #e5c07b; }
       #battery.critical { color: #e06c75; }
     '';
