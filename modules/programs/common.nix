@@ -1,10 +1,18 @@
 { lib, pkgs, ... }:
 {
-  home.packages = with pkgs; [
-    nerd-fonts.symbols-only noto-fonts
-    libgcc libclang gcc (lib.setPrio 20 clang) binutils nodejs_26 codex qq claude-code typora clash-verge-rev fastfetch wechat zotero libpcap
+  imports = [
+    ./git.nix
+    ./shell/common.nix
+    ./shell/starship.nix
   ];
-  fonts.fontconfig.enable = true;
+
+  home.username = "cao";
+  home.homeDirectory = "/home/cao";
+  programs.home-manager.enable = true;
+
+  home.packages = with pkgs; [
+    libgcc libclang gcc (lib.setPrio 20 clang) binutils nodejs_26 codex claude-code fastfetch libpcap
+  ];
   # codex-cli-nix uses this stable path when spawning its own helper processes.
   home.file.".local/bin/codex".source = "${pkgs.codex}/bin/codex";
 }

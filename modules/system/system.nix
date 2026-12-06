@@ -28,22 +28,11 @@
     LC_TIME = "zh_CN.UTF-8";
   };
 
-  fonts.packages = with pkgs; [
-    noto-fonts-cjk-sans
-    noto-fonts-cjk-serif
-    noto-fonts-color-emoji
-  ];
-
   programs.fish.enable = true;
-  programs.wireshark = {
-    enable = true;
-    package = pkgs.wireshark;
-  };
   users.users.cao = {
     isNormalUser = true;
     description = "cao";
-    extraGroups = [ "networkmanager" "wheel" "wireshark" ];
-    shell = pkgs.fish;
+    extraGroups = [ "networkmanager" "wheel" ];
   };
 
   environment.systemPackages = with pkgs; [ vim wget git ];

@@ -1,44 +1,33 @@
 # NixOS 配置
 
-统一构建系统和 Home Manager：`sudo nixos-rebuild switch`（需将 `/etc/nixos` 链接到本仓库）。
+一个 flake 管理两台机器的系统和 Home Manager 配置。
 
-```text
-nixos-config/
-├── flake.nix                  # 入口：引用 configuration.nix、home.nix、overlays/
-├── flake.lock                 # 锁定依赖版本
-├── configuration.nix          # 系统入口：引用硬件配置和下方系统模块
-├── hardware-configuration.nix # 硬件、磁盘及文件系统
-├── home.nix                   # 用户入口：引用下方用户模块
-├── modules/
-│   ├── system/                # configuration.nix 引用
-│   │   ├── system.nix         # 用户、网络、语言、系统软件
-│   │   ├── nix-proxy.nix       # Nix 下载代理
-│   │   ├── power.nix           # 电源与合盖策略
-│   │   └── mediatek-usb-wifi.nix # USB 无线网卡驱动
-│   ├── desktop/
-│   │   ├── desktop.nix        # 系统：Plasma、SDDM、桌面门户
-│   │   ├── hyprland.nix       # 系统：Hyprland 会话
-│   │   ├── input-method.nix   # 系统：Fcitx5
-│   │   ├── hyprland/          # home.nix 引用
-│   │   │   ├── default.nix    # Waybar、锁屏、桌面工具，读取 hyprland.lua
-│   │   │   └── hyprland.lua   # 窗口、显示器、快捷键
-│   │   ├── fcitx5/            # home.nix 引用
-│   │   │   ├── default.nix    # 输入法配置，读取 Rime 数据
-│   │   │   └── rime-data-flypy/ # 小鹤音形数据
-│   │   └── rofi/              # home.nix 引用
-│   │       ├── default.nix    # 启动器配置，读取 configs/
-│   │       └── configs/       # Rofi 主题文件
-│   └── programs/             # home.nix 直接引用各 .nix 文件
-│       ├── common.nix         # 通用软件与字体
-│       ├── browsers.nix       # 浏览器
-│       ├── git.nix            # Git
-│       ├── media.nix          # 媒体播放器
-│       ├── vscode.nix         # VS Code
-│       ├── xdg.nix            # 用户目录
-│       └── shell/
-│           ├── common.nix     # Fish
-│           ├── starship.nix   # 命令提示符
-│           └── terminals.nix  # Kitty
-└── overlays/
-    └── downloads.nix          # flake.nix 引用：软件源覆盖
+| Flake 入口 | 主机 | 用途 |
+| --- | --- | --- |
+| `.#nixos` | `hosts/nixos/` | AMD 桌面机，使用 Plasma、Hyprland、桌面应用、Nix 下载代理和 MediaTek USB Wi-Fi |
+| `.#server` | `hosts/server/` | Intel 笔记本服务器，通过 SSH 管理，保留 GTX 1650 Ti 的 CUDA 支持，合盖不休眠 |
+
+每个主机目录都有 `default.nix`、`hardware-configuration.nix` 和 `home.nix`。磁盘、CPU 和引导配置随主机管理。系统基础配置在 `modules/system/system.nix`，两台机器共用的 Git、Fish、Starship 和开发工具在 `modules/programs/common.nix`。桌面机额外导入 `modules/desktop/` 和桌面应用模块。
+
+先在对应机器上构建，再用同一个入口应用配置。首次部署服务器时显式选择 `#server`，因为本机原来的主机名也是 `nixos`。
+
+```sh
+# 本机服务器
+nixos-rebuild build --flake .#server
+sudo nixos-rebuild switch --flake .#server
+
+# AMD 桌面机
+nixos-rebuild build --flake .#nixos
+sudo nixos-rebuild switch --flake .#nixos
+```
+
+## CUDA
+
+服务器首次启用 NVIDIA 驱动后，重启并用 `nvidia-smi` 检查显卡。仓库的默认开发环境提供 CUDA 12.9 及其配套编译器和调试工具。
+
+```sh
+nix develop
+nvcc -arch=sm_75 examples/cuda/vector-add.cu -o /tmp/cuda-vector-add
+/tmp/cuda-vector-add
+compute-sanitizer /tmp/cuda-vector-add
 ```
