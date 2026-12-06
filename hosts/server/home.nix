@@ -1,5 +1,7 @@
 { pkgs, ... }:
 {
+  home.packages = [ pkgs.clash-verge-rev ];
+
   programs.bash = {
     enable = true;
     initExtra = ''

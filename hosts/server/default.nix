@@ -4,6 +4,7 @@
     ./hardware-configuration.nix
     ./nvidia.nix
     ./power.nix
+    ../../modules/desktop/desktop.nix
   ];
 
   networking.hostName = "server";
