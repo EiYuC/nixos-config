@@ -8,6 +8,7 @@
   ];
 
   networking.hostName = "server";
+  services.tailscale.enable = true;
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 3;
